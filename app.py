@@ -230,10 +230,29 @@ with st.sidebar:
                     tasa_divisas_actual = float(turno_info.data[0]['tasa_divisas'])
                 else:
                     tasa_divisas_actual = st.session_state.tasa_divisas
-            except: tasa_divisas_actual = st.session_state.tasa_divisas
+            except:
+                tasa_divisas_actual = st.session_state.tasa_divisas
+            
+            # ✅ FIX: sanear valor antes de pasarlo al number_input (evita StreamlitValueAboveMaxError)
+            try:
+                tasa_divisas_actual = float(tasa_divisas_actual)
+            except (TypeError, ValueError):
+                tasa_divisas_actual = 70.0
+            if tasa_divisas_actual < 1.0:
+                tasa_divisas_actual = 1.0
+            if tasa_divisas_actual > 100000.0:
+                tasa_divisas_actual = 100000.0
             
             if es_admin():
-                nueva_tasa_divisas = st.number_input("💱 Tasa divisas (mercado)", min_value=1.0, max_value=999.0, value=tasa_divisas_actual, step=0.5, format="%.2f", key="tasa_divisas_sidebar")
+                nueva_tasa_divisas = st.number_input(
+                    "💱 Tasa divisas (mercado)",
+                    min_value=1.0,
+                    max_value=100000.0,
+                    value=tasa_divisas_actual,
+                    step=0.5,
+                    format="%.2f",
+                    key="tasa_divisas_sidebar"
+                )
                 if st.button("Actualizar tasa divisas", use_container_width=True):
                     try:
                         db.table("cierres").update({"tasa_divisas": nueva_tasa_divisas}).eq("id", st.session_state.id_turno).execute()
